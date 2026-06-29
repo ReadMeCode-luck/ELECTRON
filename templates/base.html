@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Электрон — магазин техники в Белореченске{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=15">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+    <div class="header__main">
+        <div class="container">
+            <div class="header__main-inner">
+                <a href="{% url 'home' %}" class="header__logo">
+                    <img src="{% static 'img/logo.svg' %}" alt="Электрон" class="header__logo-img" />
+                </a>
+
+                <button class="header__catalog-btn" id="catalogToggle">
+                    <span class="catalog-btn__lines">
+                        <span></span><span></span><span></span>
+                    </span>
+                    Каталог
+                </button>
+
+                <!-- SEARCH -->
+                <div class="header__search" id="searchWrapper">
+                    <input type="text" class="header__search-input" id="searchInput"
+                           placeholder="Поиск по сайту" autocomplete="off" />
+                    <button class="header__search-btn">
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="7.5" cy="7.5" r="5.75" stroke="white" stroke-width="1.75"/>
+                            <path d="M12 12L16 16" stroke="white" stroke-width="1.75" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <div class="search-dropdown" id="searchDropdown"></div>
+                </div>
+
+                <!-- HEADER ACTIONS -->
+                <div class="header__actions">
+                    <a href="{% url 'favorites:favorites' %}" class="header__action header__action--badge">
+                        <span class="header__action-icon">
+                            <img src="{% static 'img/icon-heart.svg' %}" alt="Избранное" width="20" height="16" />
+                            {% if favorites_count > 0 %}
+                            <span class="action-badge">{{ favorites_count }}</span>
+                            {% endif %}
+                        </span>
+                        <span>Избранное</span>
+                    </a>
+                    <a href="{% url 'cart:cart' %}" class="header__action header__action--badge">
+                        <span class="header__action-icon">
+                            <img src="{% static 'img/icon-cart.svg' %}" alt="Корзина" width="22" height="18" />
+                            {% with cart_len=cart|length %}
+                            {% if cart_len > 0 %}
+                            <span class="action-badge">{{ cart_len }}</span>
+                            {% endif %}
+                            {% endwith %}
+                        </span>
+                        <span id="headerCartTotal">
+                            {% with t=cart.get_total %}
+                            {% if t %}{{ t|floatformat:"0" }} ₽{% else %}Корзина{% endif %}
+                            {% endwith %}
+                        </span>
+                    </a>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'profile' %}" class="header__action">
+                        <span class="header__action-icon">
+                            <img src="{% static 'img/icon-user.svg' %}" alt="Профиль" width="20" height="20" />
+                        </span>
+                        <span>{{ user.username }}</span>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="header__action">
+                        <span class="header__action-icon">
+                            <img src="{% static 'img/icon-user.svg' %}" alt="Войти" width="20" height="20" />
+                        </span>
+                        <span>Войти</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATALOG DROPDOWN -->
+    <div class="catalog-dropdown" id="catalogDropdown">
+        <div class="container">
+            <div class="catalog-dropdown__inner">
+                <ul class="catalog-dropdown__list">
+                    {% for cat in root_categories %}
+                    <li class="catalog-dropdown__item">
+                        <a href="{% url 'catalog:category' cat.slug %}">
+                            {% if cat.icon %}<span class="cat-icon">{{ cat.icon }}</span>{% endif %}
+                            {{ cat.name }}
+                        </a>
+                        {% if cat.children.all %}
+                        <div class="catalog-dropdown__sub">
+                            <ul>
+                                {% for sub in cat.children.all %}
+                                {% if sub.is_active %}
+                                <li>
+                                    <a href="{% url 'catalog:category' sub.slug %}">{{ sub.name }}</a>
+                                    {% if sub.children.all %}
+                                    <ul class="catalog-dropdown__sub2">
+                                        {% for sub2 in sub.children.all %}
+                                        {% if sub2.is_active %}
+                                        <li><a href="{% url 'catalog:category' sub2.slug %}">{{ sub2.name }}</a></li>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </ul>
+                                    {% endif %}
+                                </li>
+                                {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- MESSAGES -->
+{% if messages %}
+<div class="container messages-container">
+    {% for message in messages %}
+    <div class="alert alert--{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- MAIN CONTENT -->
+<main class="main-content">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+    <div class="footer__inner">
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__col">
+                    <div class="footer__logo">
+                        <img src="{% static 'img/logo.svg' %}" alt="Электрон" style="height:40px;width:auto;" />
+                    </div>
+                    <p class="footer__desc">Магазин бытовой техники, электроники и инструмента в Белореченске.</p>
+                    <div class="footer__socials" style="margin-top:12px;">
+                        <a href="#" class="footer__social">ВК</a>
+                        <a href="#" class="footer__social">TG</a>
+                    </div>
+                </div>
+                <div class="footer__col">
+                    <h4>Покупателям</h4>
+                    <ul>
+                        <li><a href="#">Как оформить заказ</a></li>
+                        <li><a href="#">Доставка</a></li>
+                        <li><a href="#">Возврат и обмен</a></li>
+                        <li><a href="#">Гарантия</a></li>
+                        <li><a href="#">Помощь</a></li>
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Каталог</h4>
+                    <ul>
+                        {% for cat in root_categories %}
+                        <li><a href="{% url 'catalog:category' cat.slug %}">{{ cat.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="footer__col">
+                    <h4>Контакты</h4>
+                    <p>г. Белореченск</p>
+                    <p>8-800-000-00-00</p>
+                    <p>Пн–Вс: 09:00–21:00</p>
+                    <p style="margin-top:8px;font-size:12px;">Сервисный центр, гарантийное обслуживание</p>
+                </div>
+            </div>
+            <div class="footer__bottom">
+                <p>© 2025 Электрон. Все права защищены. Цены на сайте носят информационный характер.</p>
+            </div>
+        </div>
+    </div>
+</footer>
+
+{% load static %}
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

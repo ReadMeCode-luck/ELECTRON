@@ -1,0 +1,142 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ brand.name }} — Электрон{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 20px;">
+
+    <div class="brand-page-logo-wrap">
+        {% if brand.logo %}
+            <img src="{{ brand.logo.url }}" alt="{{ brand.name }} logo">
+        {% else %}
+            <h2>{{ brand.name }}</h2>
+        {% endif %}
+    </div>
+
+    <div class="hero-slider-container">
+        <button class="hero-slider__btn hero-slider__btn--prev" id="bSliderPrev">&#8249;</button>
+
+        <section class="hero-slider" id="bSlider">
+            <div class="hero-slider__track" id="bSliderTrack">
+                {% if brand_banners %}
+                    {% for banner in brand_banners %}
+                    <div class="hero-slide">
+                        {% if banner.url %}<a href="{{ banner.url }}" class="hero-slide__link">{% endif %}
+                        <img src="{{ banner.image.url }}" alt="{{ banner.title }}" class="hero-slide__img" />
+                        {% if banner.url %}</a>{% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="hero-slide hero-slide--empty">
+                        <span>Стильные баннеры {{ brand.name }}</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="hero-slider__dots" id="bSliderDots">
+                </div>
+        </section>
+
+        <button class="hero-slider__btn hero-slider__btn--next" id="bSliderNext">&#8250;</button>
+    </div>
+
+    <div class="brand-tags-scroll">
+        <div class="brand-tags-track">
+            <a href="#" class="brand-tag-item"><span>{{ brand.name }} Клавиатуры с профилем XDA</span></a>
+            <a href="#" class="brand-tag-item"><span>{{ brand.name }} Кресла с подставкой для ног</span></a>
+            <a href="#" class="brand-tag-item"><span>{{ brand.name }} Механические переключатели</span></a>
+            <a href="#" class="brand-tag-item"><span>{{ brand.name }} Мыши с Hot-Swap</span></a>
+            <a href="#" class="brand-tag-item"><span>{{ brand.name }} Игровые коврики Speed</span></a>
+        </div>
+    </div>
+
+    <section class="cat-section">
+        <div class="category-section__wrapper">
+
+            <ul class="category-section__list category-section__list--main">
+                {% for cat in brand_categories|slice:":6" %}
+                <li class="category-section__item">
+                    <a href="?category={{ cat.slug }}">
+                        <span>{{ cat.name }}</span>
+                        {% if cat.image %}
+                        <img src="{{ cat.image.url }}" alt="{{ cat.name }}">
+                        {% endif %}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <ul class="category-section__list category-section__list--gaming">
+                <li class="category-section__item center">
+                    <a href="#">
+                        <span>Все товары {{ brand.name }}</span>
+                        <div class="cat-tile__placeholder">🎮</div>
+                    </a>
+                </li>
+            </ul>
+
+            <ul class="category-section__list category-section__list--side">
+                {% for cat in brand_categories|slice:"6:" %}
+                <li class="category-section__item">
+                    <a href="?category={{ cat.slug }}">
+                        <span>{{ cat.name }}</span>
+                        {% if cat.image %}
+                        <img src="{{ cat.image.url }}" alt="{{ cat.name }}">
+                        {% endif %}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+
+        </div>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ---- Brand Page Slider (Плавное появление как на главной) ---- */
+(function(){
+    const track = document.getElementById('bSliderTrack');
+    const dotsContainer = document.getElementById('bSliderDots');
+    if (!track) return;
+
+    const slides = track.querySelectorAll('.hero-slide');
+    if (slides.length === 0) return;
+
+    // Автоматически создаем точки пагинации в зависимости от количества слайдов
+    slides.forEach((_, idx) => {
+        const btn = document.createElement('button');
+        btn.classList.add('hdot');
+        if(idx === 0) btn.classList.add('hdot--active');
+        btn.setAttribute('data-index', idx);
+        dotsContainer.appendChild(btn);
+    });
+
+    const dots = dotsContainer.querySelectorAll('.hdot');
+    let cur = 0;
+    slides[0].classList.add('active');
+
+    if (slides.length <= 1) {
+        document.getElementById('bSliderPrev')?.remove();
+        document.getElementById('bSliderNext')?.remove();
+        return;
+    }
+
+    const go = (i) => {
+        slides[cur].classList.remove('active');
+        cur = (i + slides.length) % slides.length;
+        slides[cur].classList.add('active');
+        dots.forEach((d, idx) => d.classList.toggle('hdot--active', idx === cur));
+    };
+
+    document.getElementById('bSliderPrev')?.addEventListener('click', () => go(cur - 1));
+    document.getElementById('bSliderNext')?.addEventListener('click', () => go(cur + 1));
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+
+    setInterval(() => go(cur + 1), 5000);
+})();
+</script>
+{% endblock %}

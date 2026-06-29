@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Избранное — Электрон{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="breadcrumb">
+        <a href="{% url 'home' %}">Главная</a>
+        <span>›</span>
+        <span>Избранное</span>
+    </div>
+
+    <div class="favorites-layout">
+
+        <!-- LEFT SIDEBAR: navigation -->
+        <aside class="fav-sidebar">
+            <ul class="fav-nav">
+                <li><a href="#" class="fav-nav__item">📋 Заказы</a></li>
+                <li><a href="{% url 'favorites:favorites' %}" class="fav-nav__item fav-nav__item--active">
+                    ♡ Избранное
+                    {% if favorites %}<span class="fav-nav__count">{{ favorites|length }}</span>{% endif %}
+                </a></li>
+                <li><a href="#" class="fav-nav__item">⭐ Мои отзывы</a></li>
+                <li><a href="#" class="fav-nav__item">🔔 Подписки</a></li>
+                <li><a href="#" class="fav-nav__item">📍 Мои адреса</a></li>
+                <li><a href="#" class="fav-nav__item">🎁 Бонусы</a></li>
+                <li class="fav-nav__separator"></li>
+                <li><a href="#" class="fav-nav__item">🔧 Обращения в сервис</a></li>
+                <li><a href="#" class="fav-nav__item">💬 Обратная связь</a></li>
+                <li class="fav-nav__separator"></li>
+                {% if user.is_authenticated %}
+                <li><a href="{% url 'logout' %}" class="fav-nav__item">🚪 Выйти</a></li>
+                {% else %}
+                <li><a href="{% url 'login' %}" class="fav-nav__item">🔑 Войти</a></li>
+                {% endif %}
+            </ul>
+        </aside>
+
+        <!-- RIGHT: Favorites list -->
+        <div class="fav-main">
+            <h1 class="page-title">Избранное</h1>
+
+            {% if not favorites %}
+            <div class="cart-empty">
+                <div class="cart-empty__icon">♡</div>
+                <h2>Список избранного пуст</h2>
+                <p>Добавляйте понравившиеся товары, нажимая на ♡ в карточке товара</p>
+                <a href="{% url 'catalog:catalog_home' %}" class="btn btn--primary">Перейти в каталог</a>
+            </div>
+            {% else %}
+            <div class="fav-summary">
+                <span>Общий список ({{ favorites|length }})</span>
+                <span class="fav-total">{{ favorites|length }} товар{% if favorites|length == 1 %}{% elif favorites|length < 5 %}а{% else %}ов{% endif %} на сумму: {{ total|floatformat:"0" }} ₽</span>
+                <a href="{% url 'cart:cart' %}" class="btn btn--primary">Все в корзину</a>
+            </div>
+
+            <div class="fav-list">
+                {% for product in favorites %}
+                <div class="fav-item" id="fav-item-{{ product.id }}">
+                    <a href="{{ product.get_absolute_url }}" class="fav-item__img">
+                        {% if product.main_image %}
+                        <img src="{{ product.main_image.url }}" alt="{{ product.name }}" />
+                        {% else %}
+                        <div class="fav-item__img-placeholder">📦</div>
+                        {% endif %}
+                    </a>
+
+                    <div class="fav-item__info">
+                        <a href="{{ product.get_absolute_url }}" class="fav-item__name">{{ product.name }}</a>
+                        {% if product.rating %}
+                        <div class="fav-item__rating">
+                            <span class="stars">
+                                {% for i in "12345" %}
+                                <span class="star {% if forloop.counter <= product.rating|floatformat:"0"|add:"0" %}star--filled{% endif %}">★</span>
+                                {% endfor %}
+                            </span>
+                            <span class="rating-count">{{ product.review_count }}</span>
+                        </div>
+                        {% endif %}
+
+                        <!-- Characteristics preview -->
+                        <div class="fav-item__chars">
+                            {% for char in product.characteristics.all|slice:":5" %}
+                            <div class="fav-char-row">
+                                <span class="fav-char-name">{{ char.name }}:</span>
+                                <span class="fav-char-val">{{ char.value }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="fav-item__meta">
+                            {% if product.in_stock %}
+                            <span class="stock-info stock-info--in">✓ В наличии</span>
+                            {% else %}
+                            <span class="stock-info stock-info--out">Нет в наличии</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="fav-item__actions">
+                        <div class="fav-item__price">{{ product.price|floatformat:"0" }} ₽</div>
+                        {% if product.old_price %}
+                        <div class="fav-item__old-price">{{ product.old_price|floatformat:"0" }} ₽</div>
+                        {% endif %}
+                        <button class="btn btn--primary fav-add-cart" data-id="{{ product.id }}">В корзину</button>
+                        <button class="btn btn--ghost fav-remove" data-id="{{ product.id }}" title="Удалить из избранного">✕ Удалить</button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- RECENTLY VIEWED -->
+    {% if recently_viewed %}
+    <section class="home-section">
+        <h2 class="section-title">Вы недавно смотрели</h2>
+        <div class="products-row">
+            {% for product in recently_viewed %}
+            {% include 'catalog/partials/product_card.html' with product=product %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

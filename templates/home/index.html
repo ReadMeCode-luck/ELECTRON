@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Электрон — бытовая техника, электроника и инструмент в Белореченске{% endblock %}
+
+{% block content %}
+
+<section class="brand-strip">
+    <div class="brand-strip__inner">
+        <button class="brand-strip__nav brand-strip__nav--prev" id="brandPrev">&#8249;</button>
+        <div class="brand-strip__viewport" id="brandViewport">
+            <div class="brand-strip__track" id="brandTrack">
+                {% for brand in brands %}
+                <a href="{{ brand.get_absolute_url }}" class="brand-strip__item">
+                    {% if brand.logo %}
+                    <img src="{{ brand.logo.url }}" alt="{{ brand.name }}" />
+                    {% else %}
+                    <span class="brand-strip__label">{{ brand.name }}</span>
+                    {% endif %}
+                </a>
+                {% empty %}
+                <span class="brand-strip__empty">Бренды</span>
+                {% endfor %}
+            </div>
+        </div>
+        <button class="brand-strip__nav brand-strip__nav--next" id="brandNext">&#8250;</button>
+    </div>
+</section>
+
+<div class="hero-slider-container">
+    <button class="hero-slider__btn hero-slider__btn--prev" id="heroPrev">&#8249;</button>
+
+    <section class="hero-slider" id="heroSlider">
+        <div class="hero-slider__track" id="heroTrack">
+            {% if banners %}
+                {% for banner in banners %}
+                <div class="hero-slide">
+                    {% if banner.button_url %}<a href="{{ banner.button_url }}" class="hero-slide__link">{% endif %}
+                    <img src="{{ banner.image.url }}" alt="{{ banner.title }}" class="hero-slide__img" />
+                    {% if banner.button_url %}</a>{% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="hero-slide hero-slide--empty">
+                    <span>Добавьте баннеры в админ-панели</span>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if banners|length > 1 %}
+        <div class="hero-slider__dots" id="heroDots">
+            {% for banner in banners %}
+            <button class="hdot{% if forloop.first %} hdot--active{% endif %}" data-index="{{ forloop.counter0 }}"></button>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+
+    <button class="hero-slider__btn hero-slider__btn--next" id="heroNext">&#8250;</button>
+</div>
+
+<section class="cat-section">
+    <div class="container">
+        <div class="category-section__wrapper">
+
+            <ul class="category-section__list category-section__list--main">
+                {% for cat in root_categories|slice:":6" %}
+                <li class="category-section__item">
+                    <a href="{% url 'catalog:category' cat.slug %}">
+                        <span>{{ cat.name }}</span>
+                        {% if cat.image %}
+                        <img src="{{ cat.image.url }}" alt="{{ cat.name }}">
+                        {% endif %}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <ul class="category-section__list category-section__list--gaming">
+                {% for cat in root_categories|slice:"6:7" %}
+                <li class="category-section__item center">
+                    <a href="{% url 'catalog:category' cat.slug %}">
+                        <span>{{ cat.name }}</span>
+                        {% if cat.image %}
+                        <img src="{{ cat.image.url }}" alt="{{ cat.name }}">
+                        {% endif %}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <ul class="category-section__list category-section__list--side">
+                {% for cat in root_categories|slice:"7:" %}
+                <li class="category-section__item">
+                    <a href="{% url 'catalog:category' cat.slug %}">
+                        <span>{{ cat.name }}</span>
+                        {% if cat.image %}
+                        <img src="{{ cat.image.url }}" alt="{{ cat.name }}">
+                        {% endif %}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ---- Brand strip ---- */
+(function(){
+    const track = document.getElementById('brandTrack');
+    const vp    = document.getElementById('brandViewport');
+    if (!track) return;
+    let pos = 0;
+    const getStep = () => {
+        const item = track.querySelector('.brand-strip__item');
+        return item ? item.offsetWidth + 8 : 140;
+    };
+    document.getElementById('brandPrev')?.addEventListener('click', () => {
+        pos = Math.max(0, pos - getStep() * 3);
+        track.style.transform = `translateX(-${pos}px)`;
+    });
+    document.getElementById('brandNext')?.addEventListener('click', () => {
+        const maxPos = Math.max(0, track.scrollWidth - vp.offsetWidth);
+        pos = Math.min(maxPos, pos + getStep() * 3);
+        track.style.transform = `translateX(-${pos}px)`;
+    });
+})();
+
+/* ---- Hero slider (Fade-in Edition) ---- */
+(function(){
+    const track = document.getElementById('heroTrack');
+    const dots  = document.querySelectorAll('.hdot');
+    if (!track) return;
+
+    let cur = 0;
+    const slides = track.querySelectorAll('.hero-slide');
+    if (slides.length === 0) return;
+
+    slides[0].classList.add('active');
+
+    if (slides.length <= 1) {
+        document.getElementById('heroPrev')?.remove();
+        document.getElementById('heroNext')?.remove();
+        return;
+    }
+
+    const go = (i) => {
+        slides[cur].classList.remove('active');
+        cur = (i + slides.length) % slides.length;
+        slides[cur].classList.add('active');
+        dots.forEach((d, idx) => d.classList.toggle('hdot--active', idx === cur));
+    };
+
+    document.getElementById('heroPrev')?.addEventListener('click', () => go(cur - 1));
+    document.getElementById('heroNext')?.addEventListener('click', () => go(cur + 1));
+    dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+
+    setInterval(() => go(cur + 1), 5000);
+})();
+</script>
+{% endblock %}

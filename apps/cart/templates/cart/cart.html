@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Корзина — Электрон{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="breadcrumb">
+        <a href="{% url 'home' %}">Главная</a>
+        <span>›</span>
+        <span>Корзина</span>
+    </div>
+
+    <div class="cart-layout">
+
+        <!-- LEFT: Cart items -->
+        <div class="cart-main">
+            <h1 class="page-title">
+                Корзина
+                {% with count=cart|length %}
+                {% if count %}<span class="cart-title-count">{{ count }} товар{% if count == 1 %}{% elif count < 5 %}а{% else %}ов{% endif %}</span>{% endif %}
+                {% endwith %}
+            </h1>
+
+            {% if cart|length == 0 %}
+            <div class="cart-empty">
+                <div class="cart-empty__icon">🛒</div>
+                <h2>Корзина пуста</h2>
+                <p>Добавьте товары из каталога</p>
+                <a href="{% url 'catalog:catalog_home' %}" class="btn btn--primary">Перейти в каталог</a>
+            </div>
+            {% else %}
+            <div class="cart-items" id="cartItems">
+                {% for item in cart %}
+                <div class="cart-item" id="cart-item-{{ item.product.id }}">
+                    <a href="{{ item.product.get_absolute_url }}" class="cart-item__img">
+                        {% if item.product.main_image %}
+                        <img src="{{ item.product.main_image.url }}" alt="{{ item.product.name }}" />
+                        {% else %}
+                        <div class="cart-item__img-placeholder">📦</div>
+                        {% endif %}
+                    </a>
+
+                    <div class="cart-item__info">
+                        <a href="{{ item.product.get_absolute_url }}" class="cart-item__name">
+                            {{ item.product.name }}
+                        </a>
+                        {% if item.product.article %}
+                        <div class="cart-item__article">Арт. {{ item.product.article }}</div>
+                        {% endif %}
+                        {% if item.product.in_stock %}
+                        <div class="cart-item__stock cart-item__stock--in">✓ В наличии</div>
+                        {% endif %}
+
+                        <div class="cart-item__bottom">
+                            <!-- Qty controls -->
+                            <div class="qty-control" data-id="{{ item.product.id }}">
+                                <button class="qty-btn qty-btn--minus">−</button>
+                                <input type="number" class="qty-input" value="{{ item.qty }}" min="1" max="99" />
+                                <button class="qty-btn qty-btn--plus">+</button>
+                            </div>
+                            <button class="cart-item__remove" data-id="{{ item.product.id }}" title="Удалить">🗑</button>
+                        </div>
+                    </div>
+
+                    <div class="cart-item__price-col">
+                        <div class="cart-item__price">{{ item.total|floatformat:"0" }} ₽</div>
+                        <div class="cart-item__price-each">{{ item.price|floatformat:"0" }} ₽ × {{ item.qty }}</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- RIGHT: Order summary -->
+        {% if cart|length > 0 %}
+        <aside class="cart-sidebar">
+            <div class="order-summary">
+                <h3>Условия заказа</h3>
+                <div class="order-summary__row">
+                    <span>Итого</span>
+                    <span id="cartTotal">{{ cart.get_total|floatformat:"0" }} ₽</span>
+                </div>
+                <div class="order-summary__count">
+                    <span id="cartCount">{% with count=cart|length %}{{ count }} товар{% if count == 1 %}{% elif count < 5 %}а{% else %}ов{% endif %}{% endwith %}</span>
+                    <span id="cartTotalSmall">{{ cart.get_total|floatformat:"0" }} ₽</span>
+                </div>
+                <a href="#" class="btn btn--primary btn--full btn--lg order-btn">
+                    Перейти к оформлению
+                </a>
+                <div class="delivery-badges">
+                    <div class="delivery-badge">
+                        <span>📍</span>
+                        <div>
+                            <strong>В наличии</strong>
+                            <span>в магазине</span>
+                        </div>
+                    </div>
+                    <div class="delivery-badge">
+                        <span>🚚</span>
+                        <div>
+                            <strong>Доставим на дом</strong>
+                            <span>за 2 часа</span>
+                        </div>
+                    </div>
+                    <div class="delivery-badge">
+                        <span>📦</span>
+                        <div>
+                            <strong>Пункты выдачи</strong>
+                            <span>доступны</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        {% endif %}
+    </div>
+
+    <!-- RECENTLY VIEWED -->
+    {% if recently_viewed %}
+    <section class="home-section">
+        <h2 class="section-title">Вы недавно смотрели</h2>
+        <div class="products-row">
+            {% for product in recently_viewed %}
+            {% include 'catalog/partials/product_card.html' with product=product %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

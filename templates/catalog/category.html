@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ category.name }} — Электрон{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <!-- BREADCRUMB -->
+    <div class="breadcrumb">
+        <a href="{% url 'home' %}">Главная</a>
+        <span>›</span>
+        <a href="{% url 'catalog:catalog_home' %}">Каталог</a>
+        {% for anc in ancestors %}
+        <span>›</span>
+        <a href="{% url 'catalog:category' anc.slug %}">{{ anc.name }}</a>
+        {% endfor %}
+        <span>›</span>
+        <span>{{ category.name }}</span>
+    </div>
+
+    <h1 class="page-title">{{ category.name }}</h1>
+
+    <!-- If category has children → show them as tiles -->
+    {% if has_children %}
+    <div class="subcategory-grid">
+        {% for child in children %}
+        <a href="{% url 'catalog:category' child.slug %}" class="subcategory-card">
+            {% if child.image %}
+            <div class="subcategory-card__img">
+                <img src="{{ child.image.url }}" alt="{{ child.name }}" />
+            </div>
+            {% else %}
+            <div class="subcategory-card__img subcategory-card__img--placeholder">
+                <span>{{ child.icon|default:"" }}</span>
+            </div>
+            {% endif %}
+            <span>{{ child.name }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Products section (may coexist with children) -->
+    {% if page_obj.object_list %}
+    <div class="catalog-layout">
+
+        <!-- SIDEBAR FILTERS -->
+        <aside class="sidebar">
+            <div class="sidebar__section">
+                <h3>Цена</h3>
+                <form method="get" id="filterForm">
+                    <input type="hidden" name="sort" value="{{ sort }}">
+                    <div class="price-range">
+                        <input type="number" name="min_price" value="{{ request.GET.min_price }}" placeholder="От" class="price-input" />
+                        <span>—</span>
+                        <input type="number" name="max_price" value="{{ request.GET.max_price }}" placeholder="До" class="price-input" />
+                    </div>
+
+                    {% if brands %}
+                    <h3>Бренд</h3>
+                    <div class="brand-list">
+                        {% for b in brands %}
+                        <label class="checkbox-label">
+                            <input type="radio" name="brand" value="{{ b.slug }}"
+                                   {% if request.GET.brand == b.slug %}checked{% endif %} />
+                            {{ b.name }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="in_stock" value="1"
+                               {% if request.GET.in_stock %}checked{% endif %} />
+                        В наличии
+                    </label>
+
+                    <button type="submit" class="btn btn--primary btn--full">Применить</button>
+                    <a href="{% url 'catalog:category' category.slug %}" class="btn btn--ghost btn--full">Сбросить</a>
+                </form>
+            </div>
+        </aside>
+
+        <!-- PRODUCTS AREA -->
+        <div class="catalog-main">
+            <!-- Sort bar -->
+            <div class="sort-bar">
+                <span>{{ page_obj.paginator.count }} товаров</span>
+                <div class="sort-options">
+                    <span>Сортировка:</span>
+                    {% for val, label in sort_options %}
+                    <a href="?sort={{ val }}{% if request.GET.min_price %}&min_price={{ request.GET.min_price }}{% endif %}{% if request.GET.max_price %}&max_price={{ request.GET.max_price }}{% endif %}"
+                       class="sort-option {% if sort == val %}sort-option--active{% endif %}">
+                        {{ label }}
+                    </a>
+                    {% endfor %}
+                </div>
+                <div class="view-toggle">
+                    <button class="view-btn view-btn--active" id="gridView" title="Сетка">⊞</button>
+                    <button class="view-btn" id="listView" title="Список">≡</button>
+                </div>
+            </div>
+
+            <!-- Product grid -->
+            <div class="products-grid" id="productsGrid">
+                {% for product in page_obj %}
+                {% include 'catalog/partials/product_card.html' with product=product %}
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <div class="pagination">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&sort={{ sort }}" class="page-btn">&#8249;</a>
+                {% endif %}
+                {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <span class="page-btn page-btn--active">{{ num }}</span>
+                {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+                <a href="?page={{ num }}&sort={{ sort }}" class="page-btn">{{ num }}</a>
+                {% endif %}
+                {% endfor %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&sort={{ sort }}" class="page-btn">&#8250;</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

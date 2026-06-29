@@ -1,0 +1,75 @@
+{% load static %}
+<div class="product-card" data-product-id="{{ product.id }}">
+    <!-- Image slider on card -->
+    <div class="product-card__gallery" data-href="{% url 'catalog:product_detail' product.slug %}">
+        <div class="product-card__badges">
+            {% if product.is_hit %}<span class="badge badge--hit">Хит</span>{% endif %}
+            {% if product.is_new %}<span class="badge badge--new">Новинка</span>{% endif %}
+            {% if product.discount_percent %}<span class="badge badge--sale">-{{ product.discount_percent }}%</span>{% endif %}
+        </div>
+
+        <!-- Slider images -->
+        <div class="card-slider" id="slider-{{ product.id }}">
+            {% if product.main_image %}
+            <img src="{{ product.main_image.url }}" alt="{{ product.name }}" class="card-slider__img card-slider__img--active" loading="lazy" />
+            {% endif %}
+            {% for img in product.product_images.all %}
+            <img src="{{ img.image.url }}" alt="{{ product.name }}" class="card-slider__img" loading="lazy" />
+            {% endfor %}
+        </div>
+
+        <!-- Slider dots -->
+        {% with total_imgs=product.product_images.count %}
+        {% if total_imgs > 0 %}
+        <div class="card-slider__dots">
+            <span class="card-dot card-dot--active" data-idx="0"></span>
+            {% for i in product.product_images.all %}
+            <span class="card-dot" data-idx="{{ forloop.counter }}"></span>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <!-- Quick view trigger -->
+        <button class="card-quickview" data-product="{{ product.slug }}" title="Быстрый просмотр">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+    </div>
+
+    <div class="product-card__body">
+        {% if product.rating %}
+        <div class="product-card__rating">
+            <span class="stars">
+                {% for i in "12345" %}
+                <span class="star {% if forloop.counter <= product.rating|floatformat:"0"|add:"0" %}star--filled{% endif %}">★</span>
+                {% endfor %}
+            </span>
+            <span class="rating-count">{{ product.review_count }}</span>
+        </div>
+        {% endif %}
+
+        <a href="{% url 'catalog:product_detail' product.slug %}" class="product-card__name">
+            {{ product.name }}
+        </a>
+
+        {% if product.brand %}
+        <a href="{{ product.brand.get_absolute_url }}" class="product-card__brand">{{ product.brand.name }}</a>
+        {% endif %}
+
+        <div class="product-card__price-row">
+            <div class="product-card__prices">
+                <span class="price-current">{{ product.price|floatformat:"0" }} ₽</span>
+                {% if product.old_price %}
+                <span class="price-old">{{ product.old_price|floatformat:"0" }} ₽</span>
+                {% endif %}
+            </div>
+            <button class="btn-buy" data-product="{{ product.id }}">Купить</button>
+        </div>
+
+        {% if product.in_stock %}
+        <div class="product-card__stock product-card__stock--in">✓ В наличии</div>
+        {% else %}
+        <div class="product-card__stock product-card__stock--out">Нет в наличии</div>
+        {% endif %}
+    </div>
+</div>

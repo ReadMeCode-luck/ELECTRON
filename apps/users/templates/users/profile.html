@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Профиль — {{ user.username }}{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <h1 class="profile-page__title">Личный кабинет</h1>
+
+    <div class="profile-card-panel">
+        <div class="profile-card-panel__header">
+            <div class="profile-card-panel__avatar">👤</div>
+            <div class="profile-card-panel__info">
+                <div class="profile-card-panel__username">{{ user.username }}</div>
+                <div class="profile-card-panel__email">{{ user.email }}</div>
+            </div>
+        </div>
+
+        <table class="profile-table">
+            <tr class="profile-table__row">
+                <td class="profile-table__cell profile-table__cell--label">Имя</td>
+                <td class="profile-table__cell profile-table__cell--value">{{ user.first_name|default:"—" }}</td>
+            </tr>
+            <tr class="profile-table__row">
+                <td class="profile-table__cell profile-table__cell--label">Фамилия</td>
+                <td class="profile-table__cell profile-table__cell--value">{{ user.last_name|default:"—" }}</td>
+            </tr>
+            <tr class="profile-table__row">
+                <td class="profile-table__cell profile-table__cell--label">Email</td>
+                <td class="profile-table__cell profile-table__cell--value">{{ user.email }}</td>
+            </tr>
+            {% if user.phone %}
+            <tr class="profile-table__row">
+                <td class="profile-table__cell profile-table__cell--label">Телефон</td>
+                <td class="profile-table__cell profile-table__cell--value">{{ user.phone }}</td>
+            </tr>
+            {% endif %}
+        </table>
+    </div>
+
+    <div class="profile-page__actions">
+        <a href="{% url 'favorites:favorites' %}" class="btn btn--ghost">♡ Избранное</a>
+        <a href="{% url 'cart:cart' %}" class="btn btn--ghost">🛒 Корзина</a>
+        <a href="{% url 'logout' %}" class="btn btn--ghost btn--logout">Выйти</a>
+    </div>
+</div>
+{% endblock %}

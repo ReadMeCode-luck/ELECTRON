@@ -1,0 +1,339 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }} — Электрон{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <!-- BREADCRUMB -->
+    <div class="breadcrumb">
+        <a href="{% url 'home' %}">Главная</a>
+        <span>›</span>
+        <a href="{% url 'catalog:catalog_home' %}">Каталог</a>
+        {% for anc in ancestors %}
+        <span>›</span>
+        <a href="{% url 'catalog:category' anc.slug %}">{{ anc.name }}</a>
+        {% endfor %}
+        {% if product.category %}
+        <span>›</span>
+        <a href="{% url 'catalog:category' product.category.slug %}">{{ product.category.name }}</a>
+        {% endif %}
+        <span>›</span>
+        <span>{{ product.name }}</span>
+    </div>
+
+    <!-- PRODUCT MAIN -->
+    <div class="product-detail">
+
+        <!-- LEFT: Gallery -->
+        <div class="product-detail__gallery">
+            <div class="gallery-main">
+                <img id="mainGalleryImg"
+                     src="{% if product.main_image %}{{ product.main_image.url }}{% else %}{% static 'img/no-image.svg' %}{% endif %}"
+                     alt="{{ product.name }}"
+                     class="gallery-main__img"
+                     data-fullscreen="1" />
+                <!-- Zoom hint -->
+                <span class="gallery-zoom-hint">Нажмите для увеличения</span>
+            </div>
+
+            <!-- Thumbnails -->
+            <div class="gallery-thumbs" id="galleryThumbs">
+                {% if product.main_image %}
+                <div class="thumb thumb--active" data-src="{{ product.main_image.url }}" data-idx="0">
+                    <img src="{{ product.main_image.url }}" alt="{{ product.name }}" />
+                </div>
+                {% endif %}
+                {% for img in images %}
+                <div class="thumb" data-src="{{ img.image.url }}" data-idx="{{ forloop.counter }}">
+                    <img src="{{ img.image.url }}" alt="{{ img.alt|default:product.name }}" />
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- RIGHT: Info -->
+        <div class="product-detail__info">
+            <div class="product-detail__badges">
+                {% if product.is_hit %}<span class="badge badge--hit">Хит продаж</span>{% endif %}
+                {% if product.is_new %}<span class="badge badge--new">Новинка</span>{% endif %}
+                {% if product.brand %}<a href="{{ product.brand.get_absolute_url }}" class="badge badge--brand">{{ product.brand.name }}</a>{% endif %}
+            </div>
+
+            <h1 class="product-detail__name">{{ product.name }}</h1>
+
+            {% if product.article %}
+            <div class="product-detail__article">Арт. {{ product.article }}</div>
+            {% endif %}
+
+            <!-- Rating summary -->
+            {% if product.rating %}
+            <div class="product-detail__rating">
+                <div class="stars stars--lg">
+                    {% for i in "12345" %}
+                    <span class="star {% if forloop.counter <= product.rating|floatformat:"0"|add:"0" %}star--filled{% endif %}">★</span>
+                    {% endfor %}
+                </div>
+                <span class="rating-val">{{ product.rating }}</span>
+                <a href="#reviews" class="rating-count-link">{{ product.review_count }} отзыв{% if product.review_count == 1 %}{% elif product.review_count < 5 %}а{% else %}ов{% endif %}</a>
+            </div>
+            {% endif %}
+
+            <!-- Characteristics preview (top 5) -->
+            {% if grouped_chars %}
+            <div class="product-detail__char-preview">
+                {% for group, chars in grouped_chars.items %}
+                {% if forloop.first %}
+                {% for char in chars|slice:":5" %}
+                <div class="char-row-preview">
+                    <span class="char-name">{{ char.name }}</span>
+                    <span class="char-dots"></span>
+                    <span class="char-val">{{ char.value }}</span>
+                </div>
+                {% endfor %}
+                {% endif %}
+                {% endfor %}
+                <a href="#characteristics" class="char-more-link">Подробнее ›</a>
+            </div>
+            {% endif %}
+
+            <!-- Price block -->
+            <div class="product-detail__price-block">
+                <div class="price-main">
+                    <span class="price-current price-current--lg">{{ product.price|floatformat:"0" }} ₽</span>
+                    {% if product.old_price %}
+                    <span class="price-old">{{ product.old_price|floatformat:"0" }} ₽</span>
+                    {% if product.discount_percent %}
+                    <span class="price-discount">−{{ product.discount_percent }}%</span>
+                    {% endif %}
+                    {% endif %}
+                </div>
+
+                {% if product.in_stock %}
+                <div class="stock-info stock-info--in">
+                    <span>✓</span> В наличии
+                </div>
+                {% else %}
+                <div class="stock-info stock-info--out">Нет в наличии</div>
+                {% endif %}
+
+                <div class="product-detail__actions">
+                    <button class="btn btn--primary btn--lg" data-product="{{ product.id }}">
+                        🛒 Купить
+                    </button>
+                    <button class="btn btn--ghost btn--icon" title="В избранное">♡</button>
+                    <button class="btn btn--ghost btn--icon" title="Сравнить">⚖</button>
+                </div>
+
+                <div class="delivery-info">
+                    <div class="delivery-item">
+                        <span>В наличии в магазине</span>
+                    </div>
+                    <div class="delivery-item">
+                        <span>Доставим за 2 часа</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABS: Characteristics / Reviews -->
+    <div class="product-tabs" id="productTabs">
+        <div class="tabs-nav">
+            <button class="tab-btn tab-btn--active" data-tab="characteristics">Характеристики</button>
+            <button class="tab-btn" data-tab="reviews">
+                Отзывы
+                {% if product.review_count > 0 %}
+                <span class="tab-count">{{ product.review_count }}</span>
+                {% endif %}
+            </button>
+            {% if product.description %}
+            <button class="tab-btn" data-tab="description">Описание</button>
+            {% endif %}
+        </div>
+
+        <!-- CHARACTERISTICS TAB -->
+        <div class="tab-content tab-content--active" id="tab-characteristics">
+            <div id="characteristics" class="characteristics-table">
+                {% if grouped_chars %}
+                {% for group, chars in grouped_chars.items %}
+                <div class="char-group">
+                    <h3 class="char-group__title">{{ group }}</h3>
+                    <div class="char-rows">
+                        {% for char in chars %}
+                        <div class="char-row">
+                            <span class="char-name">{{ char.name }}</span>
+                            <span class="char-dots"></span>
+                            <span class="char-val">{{ char.value }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="empty-text">Характеристики не указаны.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- REVIEWS TAB -->
+        <div class="tab-content" id="tab-reviews">
+            <div id="reviews" class="reviews-section">
+
+                <!-- Review Summary -->
+                {% if reviews %}
+                <div class="reviews-summary">
+                    <div class="reviews-summary__score">
+                        <span class="score-big">{{ avg_rating|floatformat:"2" }}</span>
+                        <div class="stars stars--lg">
+                            {% for i in "12345" %}
+                            <span class="star {% if forloop.counter <= avg_rating|floatformat:"0"|add:"0" %}star--filled{% endif %}">★</span>
+                            {% endfor %}
+                        </div>
+                        <span class="score-count">{{ product.review_count }} отзыв</span>
+                    </div>
+                    <div class="reviews-summary__breakdown">
+                        {% for i in "54321" %}
+                        {% with star=i|add:"0" %}
+                        <div class="breakdown-row">
+                            <span>{{ i }}★</span>
+                            <div class="breakdown-bar">
+                                <div class="breakdown-fill" style="width: 60%;"></div>
+                            </div>
+                        </div>
+                        {% endwith %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Review list -->
+                <div class="reviews-list">
+                    {% for review in reviews %}
+                    <div class="review-card">
+                        <div class="review-card__header">
+                            <div class="review-author">
+                                <span class="author-avatar">{{ review.author_name|slice:":1" }}</span>
+                                <div>
+                                    <strong>{{ review.author_name }}</strong>
+                                    <span class="review-date">{{ review.created_at|date:"d.m.Y" }}</span>
+                                </div>
+                            </div>
+                            <div class="stars">
+                                {% for i in "12345" %}
+                                <span class="star {% if forloop.counter <= review.rating %}star--filled{% endif %}">★</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% if review.usage_period %}
+                        <div class="review-period">Срок использования: {{ review.usage_period }}</div>
+                        {% endif %}
+                        {% if review.advantages %}
+                        <div class="review-section">
+                            <span class="review-label review-label--pro">✓ Достоинства:</span>
+                            <p>{{ review.advantages }}</p>
+                        </div>
+                        {% endif %}
+                        {% if review.disadvantages %}
+                        <div class="review-section">
+                            <span class="review-label review-label--con">✗ Недостатки:</span>
+                            <p>{{ review.disadvantages }}</p>
+                        </div>
+                        {% endif %}
+                        {% if review.comment %}
+                        <div class="review-section">
+                            <span class="review-label">Комментарий:</span>
+                            <p>{{ review.comment }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="empty-text">Отзывов пока нет. Будьте первым!</p>
+                    {% endfor %}
+                </div>
+
+                <!-- Add Review Form -->
+                <div class="review-form-wrapper">
+                    <h3>Оставить отзыв</h3>
+                    <form method="post" action="{% url 'reviews:add_review' product.slug %}" class="review-form">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label>Ваше имя *</label>
+                            <input type="text" name="author_name" required class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label>Оценка *</label>
+                            <div class="star-rating-input" id="starRatingInput">
+                                {% for i in "12345" %}
+                                <span class="star-input" data-val="{{ forloop.counter }}">★</span>
+                                {% endfor %}
+                                <input type="hidden" name="rating" id="ratingInput" required />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Срок использования</label>
+                            <input type="text" name="usage_period" placeholder="Менее месяца, 1-3 месяца..." class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label>Достоинства</label>
+                            <textarea name="advantages" rows="2" class="form-control"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Недостатки</label>
+                            <textarea name="disadvantages" rows="2" class="form-control"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Комментарий *</label>
+                            <textarea name="comment" rows="3" required class="form-control"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn--primary">Отправить отзыв</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- DESCRIPTION TAB -->
+        {% if product.description %}
+        <div class="tab-content" id="tab-description">
+            <div class="product-description">
+                {{ product.description|linebreaks }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- RELATED PRODUCTS -->
+    {% if related %}
+    <section class="home-section">
+        <h2 class="section-title">Похожие товары</h2>
+        <div class="products-row">
+            {% for p in related %}
+            {% include 'catalog/partials/product_card.html' with product=p %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+</div>
+
+<!-- FULLSCREEN IMAGE MODAL -->
+<div class="img-modal" id="imgModal">
+    <div class="img-modal__overlay" id="imgModalOverlay"></div>
+    <div class="img-modal__content">
+        <button class="img-modal__close" id="imgModalClose">✕</button>
+        <button class="img-modal__nav img-modal__nav--prev" id="imgModalPrev">&#8249;</button>
+        <img src="" alt="" id="imgModalImg" class="img-modal__img" />
+        <button class="img-modal__nav img-modal__nav--next" id="imgModalNext">&#8250;</button>
+    </div>
+</div>
+
+<script>
+// Pass image urls to JS
+window.productImages = [
+    {% if product.main_image %}"{{ product.main_image.url }}"{% endif %}
+    {% for img in images %},"{{ img.image.url }}"{% endfor %}
+];
+</script>
+
+{% endblock %}

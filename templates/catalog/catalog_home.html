@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Каталог — Электрон{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="breadcrumb">
+        <a href="{% url 'home' %}">Главная</a>
+        <span>›</span>
+        <span>Каталог</span>
+    </div>
+
+    <h1 class="page-title">Каталог товаров</h1>
+
+    <div class="catalog-page-grid">
+        {% for cat in root_categories %}
+        <div class="catalog-section">
+            <a href="{% url 'catalog:category' cat.slug %}" class="catalog-section__title">
+                {% if cat.image %}
+                <img src="{{ cat.image.url }}" alt="{{ cat.name }}" class="catalog-section__img" />
+                {% endif %}
+                <h2>{{ cat.name }}</h2>
+            </a>
+            {% if cat.children.all %}
+            <ul class="catalog-section__sub">
+                {% for sub in cat.children.all %}
+                {% if sub.is_active %}
+                <li>
+                    <a href="{% url 'catalog:category' sub.slug %}">{{ sub.name }}</a>
+                    {% if sub.children.all %}
+                    <ul>
+                        {% for sub2 in sub.children.all %}
+                        {% if sub2.is_active %}
+                        <li><a href="{% url 'catalog:category' sub2.slug %}">{{ sub2.name }}</a></li>
+                        {% endif %}
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </li>
+                {% endif %}
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
